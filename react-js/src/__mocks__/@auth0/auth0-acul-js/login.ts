@@ -49,6 +49,7 @@ export const createMockLoginInstance = (): MockLoginInstance => {
       // Base properties that must exist
       links: {},
       data: {},
+      googleOneTapConfig: null,
     },
     transaction: {
       // Declarative boolean flags for UI logic

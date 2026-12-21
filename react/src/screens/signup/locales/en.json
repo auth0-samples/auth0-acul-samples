@@ -22,6 +22,11 @@
       },
       "common": {
         "required": "This field is required"
+      },
+      "countryCode": {
+        "placeholder": "Select Country",
+        "label": "Country",
+        "required": "Select a country"
       }
     },
     "button": "Continue",

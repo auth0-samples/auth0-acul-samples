@@ -1,5 +1,10 @@
 import { useSignupId } from "@auth0/auth0-acul-react/signup-id";
-import { useScreen, useTransaction } from "@auth0/auth0-acul-react/signup-id";
+import {
+  useCountryCodes,
+  useScreen,
+  useTransaction,
+  useUntrustedData,
+} from "@auth0/auth0-acul-react/signup-id";
 import type {
   FederatedSignupOptions,
   ScreenMembersOnSignupId,
@@ -8,6 +13,7 @@ import type {
 } from "@auth0/auth0-acul-react/types";
 
 import { executeSafely } from "@/utils/helpers/executeSafely";
+import { toNationalNumber } from "@/utils/helpers/typedIdentifierUtils";
 
 import locales from "../locales/en.json";
 
@@ -16,6 +22,8 @@ export const useSignupIdManager = () => {
 
   const screen: ScreenMembersOnSignupId = useScreen();
   const transaction: TransactionMembersOnSignupId = useTransaction();
+  const countryCodes = useCountryCodes();
+  const submittedFormData = useUntrustedData()?.submittedFormData ?? null;
   const { alternateConnections } = transaction;
 
   const { isCaptchaAvailable, texts, loginLink, captcha } = screen;
@@ -28,7 +36,13 @@ export const useSignupIdManager = () => {
       options.email = payload.email.trim();
     }
     if (payload.phone?.trim()) {
-      options.phone = payload.phone.trim();
+      // With a selected country the server prefixes its dial code, so send the national number
+      options.phone = payload.phoneCountryCode
+        ? toNationalNumber(payload.phone.trim())
+        : payload.phone.trim();
+      if (payload.phoneCountryCode) {
+        options.phoneCountryCode = payload.phoneCountryCode;
+      }
     }
     if (payload.username?.trim()) {
       options.username = payload.username.trim();
@@ -65,5 +79,7 @@ export const useSignupIdManager = () => {
     alternateConnections,
     captcha,
     locales,
+    countryCodes,
+    submittedFormData,
   };
 };

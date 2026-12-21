@@ -20,9 +20,16 @@ import { Form, FormField, FormItem } from "@/components/ui/form";
 import { ULThemeButton } from "@/components/ULThemeButton";
 import ULThemeCountryCodePicker from "@/components/ULThemeCountryCodePicker";
 import { ULThemeAlert, ULThemeAlertTitle } from "@/components/ULThemeError";
+import { ULThemePhoneIdentifierField } from "@/components/ULThemePhoneIdentifierField";
 import { useCaptcha } from "@/hooks/useCaptcha";
 import { transformAuth0CountryCode } from "@/utils/helpers/countryUtils";
 import { getIndividualIdentifierDetails } from "@/utils/helpers/identifierUtils";
+import {
+  getCountryCodeFromKey,
+  getCountryOptions,
+  getDefaultCountryKey,
+  getSubmittedValue,
+} from "@/utils/helpers/typedIdentifierUtils";
 import { createUsernameValidator } from "@/utils/validations";
 
 import { useSignupIdManager } from "../hooks/useSignupIdManager";
@@ -36,15 +43,28 @@ function SignupIdForm() {
     texts,
     captcha,
     locales,
+    countryCodes,
+    submittedFormData,
   } = useSignupIdManager();
 
   const { errors, hasError, dismiss } = useErrors();
 
-  const form = useForm<SignupOptions>({
+  // Countries for the composite phone input; null when the context has none
+  // (older server or feature off), which keeps the previous country picker.
+  const countryOptions = getCountryOptions(countryCodes);
+
+  // After a server rejection the page re-renders; restore what was entered.
+  const form = useForm<SignupOptions & { phoneCountry: string }>({
     defaultValues: {
-      email: "",
-      username: "",
-      phone: "",
+      email: getSubmittedValue(submittedFormData, "email") ?? "",
+      username: getSubmittedValue(submittedFormData, "username") ?? "",
+      phone:
+        getSubmittedValue(submittedFormData, "identifier_phone", "phone") ?? "",
+      phoneCountry: getDefaultCountryKey(
+        countryOptions,
+        getSubmittedValue(submittedFormData, "identifier_phone_country_code"),
+        countryCodes?.recommended
+      ),
       captcha: "",
     },
     reValidateMode: "onBlur",
@@ -102,8 +122,17 @@ function SignupIdForm() {
   const captchaSDKError = errors.byField("captcha")[0]?.message;
 
   // Simplified submit handler matching login-id pattern
-  const onSubmit = async (data: SignupOptions) => {
-    await handleSignup(data);
+  const onSubmit = async ({
+    phoneCountry,
+    ...data
+  }: SignupOptions & { phoneCountry: string }) => {
+    await handleSignup({
+      ...data,
+      // Selected in the composite phone input; the SDK submits it with the national number
+      phoneCountryCode: countryOptions
+        ? getCountryCodeFromKey(phoneCountry)
+        : undefined,
+    });
   };
 
   const renderIdentifierField = (
@@ -155,6 +184,29 @@ function SignupIdForm() {
 
   const renderFields = (identifiers: IdentifierType[], isRequired: boolean) =>
     identifiers.map((identifierType) => {
+      if (identifierType === "phone" && countryOptions) {
+        const { label } = getIndividualIdentifierDetails(
+          "phone",
+          isRequired,
+          texts
+        );
+        return (
+          <ULThemePhoneIdentifierField
+            key={`${isRequired ? "required" : "optional"}-phone-container`}
+            countryFieldName="phoneCountry"
+            phoneFieldName="phone"
+            countryOptions={countryOptions}
+            countryLabel={locales.form.fields.countryCode.label}
+            countryPlaceholder={locales.form.fields.countryCode.placeholder}
+            countryRequiredMessage={locales.form.fields.countryCode.required}
+            phoneLabel={label}
+            requiredMessage={
+              isRequired ? locales.form.fields.common.required : undefined
+            }
+            sdkError={errors.byField("phone")[0]?.message}
+          />
+        );
+      }
       if (identifierType === "phone") {
         const phoneCountryCode = transformAuth0CountryCode(
           transaction?.countryCode,

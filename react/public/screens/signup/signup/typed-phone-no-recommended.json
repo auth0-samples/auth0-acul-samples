@@ -1,0 +1,128 @@
+{
+  "client": {
+    "id": "ynAQdpx1JBSCbPkXd1nbDpF9",
+    "logo_uri": "https://disloyal-merit.net",
+    "name": "Marvin - Klein"
+  },
+  "organization": {
+    "display_name": "Stoltenberg Inc",
+    "id": "org_8SOzFEX4jIuGtY5VQcAJrcuN",
+    "name": "hoppe-inc",
+    "usage": "allow"
+  },
+  "prompt": {
+    "name": "signup"
+  },
+  "screen": {
+    "name": "signup",
+    "links": {
+      "login": "/login"
+    }
+  },
+  "tenant": {
+    "enabled_factors": [
+      "otp"
+    ],
+    "enabled_locales": [
+      "en"
+    ],
+    "friendly_name": "Russel, Bernier and Okuneva",
+    "mfa_options": {
+      "pick_authenticator_enabled": true
+    },
+    "name": "stanton-inc"
+  },
+  "transaction": {
+    "connection": {
+      "name": "agnosco",
+      "options": {
+        "attributes": {
+          "email": {
+            "identifier_active": false,
+            "signup_status": "optional"
+          },
+          "phone": {
+            "identifier_active": true,
+            "signup_status": "required"
+          },
+          "username": {
+            "identifier_active": false,
+            "signup_status": "inactive"
+          }
+        },
+        "authentication_methods": {
+          "passkey": {
+            "enabled": true
+          },
+          "password": {
+            "enabled": true,
+            "min_length": 8,
+            "password_security_info": [
+              {
+                "code": "tendo-ter",
+                "label": "Somniculosus versus desparatus numquam valde tum debeo ara adipisci.",
+                "status": "unmet",
+                "args": {
+                  "count": 4
+                }
+              },
+              {
+                "code": "conventus-colligo",
+                "label": "Torqueo autus cinis quaerat dolores angelus audax.",
+                "status": "met",
+                "args": {
+                  "count": 4
+                }
+              },
+              {
+                "code": "amor-voluptates",
+                "label": "Bardus aliquid tremo aeternus voluptates acceptus attollo.",
+                "status": "met",
+                "args": {
+                  "count": 1
+                }
+              }
+            ],
+            "policy": "good"
+          }
+        },
+        "forgot_password_enabled": true,
+        "signup_enabled": true
+      },
+      "strategy": "auth0"
+    },
+    "locale": "en",
+    "state": "hLJ47LrwjYHjCx9tBWqOCdkweUFzYmFQ",
+    "errors": []
+  },
+  "untrusted_data": {
+    "authorization_params": {
+      "ui_locales": "en"
+    },
+    "submitted_form_data": {}
+  },
+  "country_codes": {
+    "available": [
+      {
+        "code": "FR",
+        "label": "France",
+        "dial_code": "+33"
+      },
+      {
+        "code": "DE",
+        "label": "Germany",
+        "dial_code": "+49"
+      },
+      {
+        "code": "GB",
+        "label": "United Kingdom",
+        "dial_code": "+44"
+      },
+      {
+        "code": "US",
+        "label": "United States",
+        "dial_code": "+1"
+      }
+    ]
+  }
+}

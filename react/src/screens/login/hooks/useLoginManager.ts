@@ -1,7 +1,10 @@
 import {
+  useBranding,
+  useCountryCodes,
   useLogin,
   useScreen,
   useTransaction,
+  useUntrustedData,
 } from "@auth0/auth0-acul-react/login";
 import type {
   FederatedLoginOptions,
@@ -13,19 +16,32 @@ import type {
 
 import locales from "@/screens/login/locales/en.json";
 import { executeSafely } from "@/utils/helpers/executeSafely";
+import {
+  buildLoginIdentifierPayload,
+  type LoginIdentifierInput,
+} from "@/utils/helpers/typedIdentifierUtils";
+
+export interface LoginSubmission extends LoginIdentifierInput {
+  password: string;
+  captcha?: string;
+}
 
 export const useLoginManager = () => {
   const login: LoginMembers = useLogin();
   const screen: ScreenMembersOnLogin = useScreen();
   const transaction: TransactionMembersOnLogin = useTransaction();
+  const branding = useBranding();
+  const countryCodes = useCountryCodes();
+  const submittedFormData = useUntrustedData()?.submittedFormData ?? null;
 
   const { alternateConnections, countryCode, countryPrefix } = transaction;
   const { isCaptchaAvailable, captcha, texts, links } = screen;
 
-  const handleLogin = async (payload: LoginPayloadOptions): Promise<void> => {
-    // Clean and prepare data
+  const handleLogin = async (payload: LoginSubmission): Promise<void> => {
+    // Typed identifiers submit `identifier` + `identifierType` (+ `phoneCountryCode` for a phone);
+    // untyped input keeps the `username` payload and the server infers the type.
     const options: LoginPayloadOptions = {
-      username: payload.username.trim(),
+      ...buildLoginIdentifierPayload(payload),
       password: payload.password.trim(),
     };
 
@@ -69,5 +85,9 @@ export const useLoginManager = () => {
     signupLink: links?.signup,
     countryCode,
     countryPrefix,
+    branding,
+    countryCodes,
+    submittedFormData,
+    activeIdentifierType: screen.data?.activeIdentifierType,
   };
 };

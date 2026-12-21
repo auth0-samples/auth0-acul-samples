@@ -1,7 +1,10 @@
 import {
+  useBranding,
+  useCountryCodes,
   useLoginId,
   useScreen,
   useTransaction,
+  useUntrustedData,
 } from "@auth0/auth0-acul-react/login-id";
 import type {
   FederatedLoginOptions,
@@ -13,11 +16,22 @@ import type {
 
 import locales from "@/screens/login-id/locales/en.json";
 import { executeSafely } from "@/utils/helpers/executeSafely";
+import {
+  buildLoginIdentifierPayload,
+  type LoginIdentifierInput,
+} from "@/utils/helpers/typedIdentifierUtils";
+
+export interface LoginIdSubmission extends LoginIdentifierInput {
+  captcha?: string;
+}
 
 export const useLoginIdManager = () => {
   const loginId: LoginIdMembers = useLoginId();
   const screen: ScreenMembersOnLoginId = useScreen();
   const transaction: TransactionMembersOnLoginId = useTransaction();
+  const branding = useBranding();
+  const countryCodes = useCountryCodes();
+  const submittedFormData = useUntrustedData()?.submittedFormData ?? null;
 
   const { alternateConnections } = transaction;
   const { isCaptchaAvailable, texts, captcha, signupLink, resetPasswordLink } =
@@ -31,11 +45,10 @@ export const useLoginIdManager = () => {
     countryPrefix,
   } = transaction;
 
-  const handleLoginId = async (payload: LoginOptions): Promise<void> => {
-    // Clean and prepare data
-    const options: LoginOptions = {
-      username: payload.username.trim(),
-    };
+  const handleLoginId = async (payload: LoginIdSubmission): Promise<void> => {
+    // Typed identifiers submit `identifier` + `identifierType` (+ `phoneCountryCode` for a phone);
+    // untyped input keeps the `username` payload and the server infers the type.
+    const options: LoginOptions = buildLoginIdentifierPayload(payload);
 
     if (screen.isCaptchaAvailable && payload?.captcha?.trim()) {
       options.captcha = payload?.captcha.trim();
@@ -87,5 +100,9 @@ export const useLoginIdManager = () => {
     resetPasswordLink,
     countryCode,
     countryPrefix,
+    branding,
+    countryCodes,
+    submittedFormData,
+    activeIdentifierType: screen.data?.activeIdentifierType,
   };
 };

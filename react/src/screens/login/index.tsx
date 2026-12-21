@@ -1,6 +1,10 @@
+import { useLoginIdentifiers } from "@auth0/auth0-acul-react/login";
+import type { IdentifierType } from "@auth0/auth0-acul-react/types";
+
 import ULThemeCard from "@/components/ULThemeCard";
 import ULThemePageLayout from "@/components/ULThemePageLayout";
 import ULThemeSeparator from "@/components/ULThemeSeparator";
+import { useLoginIdentifierLayout } from "@/hooks/useLoginIdentifierLayout";
 import { extractTokenValue } from "@/utils/helpers/tokenUtils";
 import { applyAuth0Theme } from "@/utils/theme/themeEngine";
 
@@ -12,9 +16,29 @@ import { useLoginManager } from "./hooks/useLoginManager";
 
 function LoginScreen() {
   // Extracting attributes from hook made out of LoginInstance class of Auth0 React ACUL SDK
-  const { login, texts, locales, alternateConnections } = useLoginManager();
+  const {
+    login,
+    texts,
+    locales,
+    alternateConnections,
+    branding,
+    activeIdentifierType: serverActiveIdentifierType,
+  } = useLoginManager();
 
-  const showSeparator = alternateConnections && alternateConnections.length > 0;
+  // login_display "separate": one input per identifier type, the others reachable as alternative actions
+  const {
+    activeIdentifierType,
+    switchableIdentifierTypes,
+    setActiveIdentifierType,
+  } = useLoginIdentifierLayout({
+    identifiers: useLoginIdentifiers(),
+    activeIdentifierType: serverActiveIdentifierType,
+    branding,
+  });
+
+  const showSeparator =
+    (alternateConnections && alternateConnections.length > 0) ||
+    switchableIdentifierTypes.length > 0;
 
   const separatorText = texts?.separatorText || locales?.page?.orText;
   document.title = texts?.pageTitle || locales?.page?.title;
@@ -30,7 +54,12 @@ function LoginScreen() {
       {alignment === "bottom" && showSeparator && (
         <ULThemeSeparator text={separatorText} />
       )}
-      <AlternativeLogins />
+      <AlternativeLogins
+        switchableIdentifierTypes={switchableIdentifierTypes}
+        onSwitchIdentifierType={(identifierType: IdentifierType) =>
+          setActiveIdentifierType(identifierType)
+        }
+      />
       {alignment === "top" && showSeparator && (
         <ULThemeSeparator text={separatorText} />
       )}
@@ -43,7 +72,10 @@ function LoginScreen() {
       <ULThemeCard className="w-full max-w-[400px] gap-0">
         <Header />
         {socialLoginAlignment === "top" && renderSocialLogins("top")}
-        <LoginForm />
+        <LoginForm
+          key={activeIdentifierType ?? "unified"}
+          activeIdentifierType={activeIdentifierType}
+        />
         <Footer />
         {socialLoginAlignment !== "top" && renderSocialLogins("bottom")}
       </ULThemeCard>

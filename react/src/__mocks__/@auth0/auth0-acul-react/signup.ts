@@ -1,9 +1,11 @@
 import type {
+  CountryCodesMembers,
   ScreenMembersOnSignup,
   TransactionMembersOnSignup,
 } from "@auth0/auth0-acul-react/types";
 
 import { CommonTestData } from "@/test/fixtures/common-data";
+import { TypedIdentifierTestData } from "@/test/fixtures/typed-identifier-data";
 
 /**
  * Defines the "contract" for our mock. It combines the methods from the signup
@@ -55,6 +57,7 @@ export const createMockSignupInstance = (): MockSignupInstance => ({
     },
     loginLink: "/login",
     data: {},
+    googleOneTapConfig: null,
   },
   transaction: {
     hasErrors: false,
@@ -71,6 +74,7 @@ export const createMockSignupInstance = (): MockSignupInstance => ({
     isPasskeyEnabled: false,
     usernamePolicy: null,
     passwordPolicy: null,
+    passwordComplexityPolicy: null,
   },
 });
 
@@ -166,5 +170,14 @@ export const useErrors = jest.fn(() => ({
 export const signup = mockSignupInstance.signup;
 export const federatedSignup = mockSignupInstance.federatedSignup;
 export const pickCountryCode = mockSignupInstance.pickCountryCode;
+
+// Typed identifier context: country list, login display, and submitted values
+export const useCountryCodes = jest.fn(
+  (): CountryCodesMembers | undefined => undefined
+);
+export const useBranding = jest.fn(() => TypedIdentifierTestData.branding());
+export const useUntrustedData = jest.fn(() =>
+  TypedIdentifierTestData.untrustedData()
+);
 
 export default jest.fn().mockImplementation(() => createMockSignupInstance());

@@ -61,6 +61,7 @@ export const createMockMfaSmsChallengeInstance =
       links: {
         helpLink: "/test-help",
       },
+      editIdentifierLink: null,
       data: {
         phoneNumber: "XXXXXXXXX1360",
         showRememberDevice: true,

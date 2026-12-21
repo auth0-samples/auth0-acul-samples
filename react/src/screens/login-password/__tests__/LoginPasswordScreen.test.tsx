@@ -199,4 +199,23 @@ describe("LoginPasswordScreen", () => {
 
     expect(screen.queryByAltText("CAPTCHA challenge")).not.toBeInTheDocument();
   });
+
+  it.each(["testuser@testdomain.com", "+12015550123"])(
+    "shows the carried identifier %s read only without a country selector",
+    async (carriedIdentifier) => {
+      (useScreen as jest.Mock).mockReturnValue({
+        ...(useScreen as jest.Mock)(),
+        data: { username: carriedIdentifier },
+      });
+      await renderScreen();
+
+      const identifierInput = screen.getByDisplayValue(carriedIdentifier);
+      expect(identifierInput).toHaveAttribute("readonly");
+      expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /select country/i })
+      ).not.toBeInTheDocument();
+      expect(screen.queryByRole("group")).not.toBeInTheDocument();
+    }
+  );
 });
