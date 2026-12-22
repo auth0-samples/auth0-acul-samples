@@ -28,8 +28,8 @@ import {
 import {
   getCountryCodeFromKey,
   getCountryOptions,
-  getDefaultCountryKey,
   getSubmittedValue,
+  restoreSubmittedPhone,
 } from "@/utils/helpers/typedIdentifierUtils";
 
 import { useLoginManager } from "../hooks/useLoginManager";
@@ -99,21 +99,18 @@ function LoginForm({ activeIdentifierType }: LoginFormProps) {
       );
 
   // After a server rejection the page re-renders; restore what was entered.
+  // The server echoes the identifier as `username`, a phone in international format.
+  const submittedIdentifier = getSubmittedValue(submittedFormData, "username");
+  const restoredPhone = restoreSubmittedPhone(
+    countryOptions,
+    showCompositePhone ? submittedIdentifier : undefined,
+    countryCodes?.recommended
+  );
   const form = useForm<LoginFormValues>({
     defaultValues: {
-      username:
-        getSubmittedValue(
-          submittedFormData,
-          "identifier_email",
-          "identifier_username",
-          "username"
-        ) ?? "",
-      phone: getSubmittedValue(submittedFormData, "identifier_phone") ?? "",
-      phoneCountry: getDefaultCountryKey(
-        countryOptions,
-        getSubmittedValue(submittedFormData, "identifier_phone_country_code"),
-        countryCodes?.recommended
-      ),
+      username: submittedIdentifier ?? "",
+      phone: restoredPhone.phone,
+      phoneCountry: restoredPhone.countryKey,
       password: "",
       captcha: "",
     },

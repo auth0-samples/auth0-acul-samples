@@ -446,10 +446,7 @@ describe("LoginScreen typed identifiers", () => {
     givenContext({
       loginDisplay: "unified",
       identifiers: ["phone"],
-      submittedFormData: {
-        identifier_phone: "612345678",
-        identifier_phone_country_code: "FR",
-      },
+      submittedFormData: { username: "+33612345678" },
     });
     (useErrors as jest.Mock).mockReturnValue({
       errors: {
@@ -473,5 +470,37 @@ describe("LoginScreen typed identifiers", () => {
     expect(
       screen.getByRole("combobox", { name: "Country" })
     ).toHaveDisplayValue("France (+33)");
+  });
+
+  it("keeps the full number and leaves the country unset when its dial code is not listed", async () => {
+    const message =
+      "The country code associated with this phone number is not supported for this application.";
+    givenContext({
+      loginDisplay: "unified",
+      identifiers: ["phone"],
+      submittedFormData: { username: "+81312345678" },
+    });
+    (useErrors as jest.Mock).mockReturnValue({
+      errors: {
+        byField: jest.fn((field: string) =>
+          field === "phone" ? [{ id: "phone-error", message, field }] : []
+        ),
+        byType: jest.fn(() => []),
+      },
+      hasError: true,
+      dismiss: jest.fn(),
+      dismissAll: jest.fn(),
+    });
+    await renderScreen();
+
+    expect(
+      screen.getByRole("group", { name: "Phone number" })
+    ).toHaveTextContent(message);
+    expect(screen.getByRole("textbox", { name: "Phone number*" })).toHaveValue(
+      "+81312345678"
+    );
+    expect(
+      screen.getByRole("combobox", { name: "Country" })
+    ).toHaveDisplayValue("Select Country");
   });
 });

@@ -31,8 +31,8 @@ import { getIndividualIdentifierDetails } from "@/utils/helpers/identifierUtils"
 import {
   getCountryCodeFromKey,
   getCountryOptions,
-  getDefaultCountryKey,
   getSubmittedValue,
+  restoreSubmittedPhone,
 } from "@/utils/helpers/typedIdentifierUtils";
 import { createUsernameValidator } from "@/utils/validations";
 
@@ -63,21 +63,20 @@ function SignupForm() {
   );
 
   // After a server rejection the page re-renders; restore what was entered.
+  // The server echoes the phone as `phone_number`, in international format.
+  const submittedPhone = getSubmittedValue(submittedFormData, "phone_number");
+  const restoredPhone = countryOptions
+    ? restoreSubmittedPhone(
+        countryOptions,
+        submittedPhone,
+        countryCodes?.recommended
+      )
+    : { phone: submittedPhone ?? "", countryKey: "" };
   const form = useForm<SignupFormValues>({
     defaultValues: {
       email: getSubmittedValue(submittedFormData, "email") ?? "",
-      phoneNumber:
-        getSubmittedValue(
-          submittedFormData,
-          "identifier_phone",
-          "phone_number",
-          "phone"
-        ) ?? "",
-      phoneCountry: getDefaultCountryKey(
-        countryOptions,
-        getSubmittedValue(submittedFormData, "identifier_phone_country_code"),
-        countryCodes?.recommended
-      ),
+      phoneNumber: restoredPhone.phone,
+      phoneCountry: restoredPhone.countryKey,
       username: getSubmittedValue(submittedFormData, "username") ?? "",
       password: "",
       captcha: "",

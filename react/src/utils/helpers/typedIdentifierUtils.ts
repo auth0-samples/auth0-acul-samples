@@ -142,6 +142,64 @@ export const getSubmittedValue = (
   return undefined;
 };
 
+export interface RestoredPhone {
+  /** Value for the national number field */
+  phone: string;
+  /** Selector key to preselect, or an empty string to leave the selector unset */
+  countryKey: string;
+}
+
+/**
+ * Splits a phone number echoed back in `submittedFormData` after a rejected submit into the
+ * composite input's two fields.
+ *
+ * The server echoes the number in international format (`+33612345678`) and never echoes the
+ * selected country. The longest dial code from `options` that prefixes the number picks the
+ * country, and the rest goes into the number field. When no listed dial code matches (for
+ * example the number was rejected because its country is not allowed), the full international
+ * number is kept and the selector is left unset so the user picks a country again.
+ */
+export const restoreSubmittedPhone = (
+  options: CountryOption[] | null,
+  submittedPhone: string | undefined,
+  recommendedCode?: string | null
+): RestoredPhone => {
+  if (!submittedPhone) {
+    return {
+      phone: "",
+      countryKey: getDefaultCountryKey(options, recommendedCode),
+    };
+  }
+
+  const number = toNationalNumber(submittedPhone);
+  if (!options || !number.startsWith("+")) {
+    return { phone: submittedPhone, countryKey: "" };
+  }
+
+  // Several countries can share the longest matching dial code (+1); prefer the recommended one.
+  let match: CountryOption | undefined;
+  for (const option of options) {
+    const dialCode = toNationalNumber(option.dialCode);
+    if (!dialCode || !number.startsWith(dialCode)) {
+      continue;
+    }
+    const matchLength = match ? toNationalNumber(match.dialCode).length : -1;
+    if (
+      dialCode.length > matchLength ||
+      (dialCode.length === matchLength && option.code === recommendedCode)
+    ) {
+      match = option;
+    }
+  }
+
+  return match
+    ? {
+        phone: number.slice(toNationalNumber(match.dialCode).length),
+        countryKey: match.key,
+      }
+    : { phone: submittedPhone, countryKey: "" };
+};
+
 /**
  * The identifier as entered on a login form, before it is mapped onto `LoginOptions`.
  */
