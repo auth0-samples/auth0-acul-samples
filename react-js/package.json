@@ -56,7 +56,7 @@
     "@typescript-eslint/parser": "8.37.0",
     "@vitejs/plugin-react": "^4.7.0",
     "babel-jest": "^30.0.4",
-    "concurrently": "^9.1.0",
+    "concurrently": "^9.2.5",
     "eslint-config-prettier": "10.1.8",
     "eslint-plugin-prettier": "5.5.3",
     "eslint-plugin-react-hooks": "5.2.0",
@@ -67,13 +67,13 @@
     "identity-obj-proxy": "^3.0.0",
     "jest": "^30.0.4",
     "jest-environment-jsdom": "^30.0.4",
-    "postcss": "^8.5.6",
+    "postcss": "^8.5.35",
     "prettier": "3.6.2",
     "tailwindcss": "^4.1.11",
     "tw-animate-css": "^1.3.5",
     "typescript": "~5.8.3",
     "typescript-eslint": "8.37.0",
-    "vite": "7.1.12"
+    "vite": "7.3.8"
   },
   "lint-staged": {
     "**/*.{ts,tsx}": [
