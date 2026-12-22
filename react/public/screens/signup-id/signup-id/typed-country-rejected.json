@@ -20,12 +20,8 @@
     }
   },
   "tenant": {
-    "enabled_factors": [
-      "otp"
-    ],
-    "enabled_locales": [
-      "en"
-    ],
+    "enabled_factors": ["otp"],
+    "enabled_locales": ["en"],
     "friendly_name": "Russel, Bernier and Okuneva",
     "mfa_options": {
       "pick_authenticator_enabled": true
@@ -106,17 +102,11 @@
       "ui_locales": "en"
     },
     "submitted_form_data": {
-      "phone": "612345678",
-      "identifier_phone_country_code": "FR"
+      "phone_number": "+33612345678"
     }
   },
   "country_codes": {
     "available": [
-      {
-        "code": "FR",
-        "label": "France",
-        "dial_code": "+33"
-      },
       {
         "code": "DE",
         "label": "Germany",
