@@ -9,7 +9,7 @@ module.exports = {
   },
   // Allow transforming ESM modules from node_modules.
   transformIgnorePatterns: [
-    "/node_modules/(?!(@auth0/auth0-acul-react|friendly-challenge)/)",
+    "/node_modules/(?!(@auth0/auth0-acul-react|@auth0/auth0-acul-js|friendly-challenge)/)",
   ],
   setupFilesAfterEnv: ["<rootDir>/src/test/setup.ts"],
 };

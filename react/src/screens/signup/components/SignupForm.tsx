@@ -24,12 +24,21 @@ import ULThemeCountryCodePicker from "@/components/ULThemeCountryCodePicker";
 import { ULThemeAlert, ULThemeAlertTitle } from "@/components/ULThemeError";
 import { ULThemePasswordField } from "@/components/ULThemePasswordField";
 import { ULThemePasswordValidator } from "@/components/ULThemePasswordValidator";
+import { ULThemePhoneIdentifierField } from "@/components/ULThemePhoneIdentifierField";
 import { useCaptcha } from "@/hooks/useCaptcha";
 import { transformAuth0CountryCode } from "@/utils/helpers/countryUtils";
 import { getIndividualIdentifierDetails } from "@/utils/helpers/identifierUtils";
+import {
+  getCountryCodeFromKey,
+  getCountryOptions,
+  getSubmittedValue,
+  restoreSubmittedPhone,
+} from "@/utils/helpers/typedIdentifierUtils";
 import { createUsernameValidator } from "@/utils/validations";
 
 import { useSignupManager } from "../hooks/useSignupManager";
+
+type SignupFormValues = SignupPayloadOptions & { phoneCountry: string };
 
 function SignupForm() {
   const {
@@ -40,15 +49,35 @@ function SignupForm() {
     texts,
     captcha,
     locales,
+    countryCodes,
+    submittedFormData,
   } = useSignupManager();
 
   const { errors, hasError, dismiss } = useErrors();
 
-  const form = useForm<SignupPayloadOptions>({
+  // Countries for the composite phone input; null when the context has none
+  // (older server or feature off), which keeps the previous country picker.
+  const countryOptions = useMemo(
+    () => getCountryOptions(countryCodes),
+    [countryCodes]
+  );
+
+  // After a server rejection the page re-renders; restore what was entered.
+  // The server echoes the phone as `phone_number`, in international format.
+  const submittedPhone = getSubmittedValue(submittedFormData, "phone_number");
+  const restoredPhone = countryOptions
+    ? restoreSubmittedPhone(
+        countryOptions,
+        submittedPhone,
+        countryCodes?.recommended
+      )
+    : { phone: submittedPhone ?? "", countryKey: "" };
+  const form = useForm<SignupFormValues>({
     defaultValues: {
-      email: "",
-      phoneNumber: "",
-      username: "",
+      email: getSubmittedValue(submittedFormData, "email") ?? "",
+      phoneNumber: restoredPhone.phone,
+      phoneCountry: restoredPhone.countryKey,
+      username: getSubmittedValue(submittedFormData, "username") ?? "",
       password: "",
       captcha: "",
     },
@@ -100,8 +129,14 @@ function SignupForm() {
   }, [handlePickCountryCode]);
 
   // Handle form submission
-  const onSubmit = async (values: SignupPayloadOptions) => {
-    await handleSignup(values);
+  const onSubmit = async ({ phoneCountry, ...values }: SignupFormValues) => {
+    await handleSignup({
+      ...values,
+      // Selected in the composite phone input; the SDK submits it with the national number
+      phoneCountryCode: countryOptions
+        ? getCountryCodeFromKey(phoneCountry)
+        : undefined,
+    });
   };
 
   // Get field-specific errors using SDK's errors helper
@@ -147,6 +182,29 @@ function SignupForm() {
   // Render identifier fields helper function
   const renderIdentifierField = useCallback(
     (identifierType: IdentifierType, isRequired: boolean) => {
+      if (identifierType === "phone" && countryOptions) {
+        const { label } = getIndividualIdentifierDetails(
+          "phone",
+          isRequired,
+          texts
+        );
+        return (
+          <ULThemePhoneIdentifierField
+            key={`${isRequired ? "required" : "optional"}-phone-container`}
+            countryFieldName="phoneCountry"
+            phoneFieldName="phoneNumber"
+            countryOptions={countryOptions}
+            countryLabel={locales.form.fields.countryCode.label}
+            countryPlaceholder={locales.form.fields.countryCode.placeholder}
+            countryRequiredMessage={locales.form.fields.countryCode.required}
+            phoneLabel={label}
+            requiredMessage={
+              isRequired ? locales.form.fields.common.required : undefined
+            }
+            sdkError={getIdentifierError("phone")}
+          />
+        );
+      }
       if (identifierType === "phone") {
         return (
           <div
@@ -244,6 +302,8 @@ function SignupForm() {
       handleCountryCodeSelect,
       texts,
       getIdentifierError,
+      countryOptions,
+      locales.form.fields.countryCode,
     ]
   );
 

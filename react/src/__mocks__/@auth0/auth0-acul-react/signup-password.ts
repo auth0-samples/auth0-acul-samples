@@ -68,6 +68,7 @@ export const createMockSignupPasswordInstance =
       locale: "en",
       isPasskeyEnabled: false,
       passwordPolicy: null,
+      passwordComplexityPolicy: null,
       requiredIdentifiers: [],
       optionalIdentifiers: [],
       countryCode: null,

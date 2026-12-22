@@ -15,19 +15,27 @@
     "alternativeLogins": {
         "passkeyButtonText": "Continue with a passkey",
         "continueWithText": "Continue with",
-        "passkeyLabel": "Passkey"
+        "passkeyLabel": "Passkey",
+        "identifierSelectorLabel": "Other ways to log in",
+        "identifierButtons": {
+            "email": "Continue with email",
+            "phone": "Continue with phone",
+            "username": "Continue with username"
+        }
     },
     "loginIdForm": {
         "selectCountryPlaceholder": "Select Country",
         "captchaLabel": "Enter the code shown above*",
         "passwordLabel": "Password*",
         "forgotPasswordLinkText": "Forgot password?",
-        "continueButtonText": "Continue"
+        "continueButtonText": "Continue",
+        "countryLabel": "Country"
     },
     "errors": {
         "errorOccurred": "An error occurred",
         "identifierRequired": "Identifier is required",
         "passwordRequired": "Password is required",
-        "captchaCompletionRequired": "Please complete the CAPTCHA"
+        "captchaCompletionRequired": "Please complete the CAPTCHA",
+        "countryRequired": "Select a country"
     }
 }

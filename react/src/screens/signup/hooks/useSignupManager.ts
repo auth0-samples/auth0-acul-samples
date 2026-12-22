@@ -1,7 +1,9 @@
 import {
+  useCountryCodes,
   useScreen,
   useSignup,
   useTransaction,
+  useUntrustedData,
 } from "@auth0/auth0-acul-react/signup";
 import type {
   FederatedSignupOptions,
@@ -11,6 +13,7 @@ import type {
 } from "@auth0/auth0-acul-react/types";
 
 import { executeSafely } from "@/utils/helpers/executeSafely";
+import { toNationalNumber } from "@/utils/helpers/typedIdentifierUtils";
 
 import locales from "../locales/en.json";
 
@@ -19,6 +22,8 @@ export const useSignupManager = () => {
 
   const screen: ScreenMembersOnSignup = useScreen();
   const transaction: TransactionMembersOnSignup = useTransaction();
+  const countryCodes = useCountryCodes();
+  const submittedFormData = useUntrustedData()?.submittedFormData ?? null;
   const { alternateConnections } = transaction;
 
   const { isCaptchaAvailable, texts, loginLink, captcha } = screen;
@@ -32,7 +37,13 @@ export const useSignupManager = () => {
     }
     // Transform phoneNumber to phone for SDK
     if (payload.phoneNumber?.trim()) {
-      options.phoneNumber = payload.phoneNumber.trim();
+      // With a selected country the server prefixes its dial code, so send the national number
+      options.phoneNumber = payload.phoneCountryCode
+        ? toNationalNumber(payload.phoneNumber.trim())
+        : payload.phoneNumber.trim();
+      if (payload.phoneCountryCode) {
+        options.phoneCountryCode = payload.phoneCountryCode;
+      }
     }
     if (payload.username?.trim()) {
       options.username = payload.username.trim();
@@ -78,5 +89,7 @@ export const useSignupManager = () => {
     alternateConnections,
     captcha,
     locales,
+    countryCodes,
+    submittedFormData,
   };
 };

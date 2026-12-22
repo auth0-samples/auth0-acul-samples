@@ -13,19 +13,27 @@
         "signupActionLinkText": "Sign Up"
     },
     "alternativeLogins": {
-        "continueWithText": "Continue with"
+        "continueWithText": "Continue with",
+        "identifierSelectorLabel": "Other ways to log in",
+        "identifierButtons": {
+            "email": "Continue with email",
+            "phone": "Continue with phone",
+            "username": "Continue with username"
+        }
     },
     "loginForm": {
         "selectCountryPlaceholder": "Select Country",
         "captchaLabel": "CAPTCHA*",
         "passwordLabel": "Password*",
         "forgotPasswordLinkText": "Forgot password?",
-        "continueButtonText": "Continue"
+        "continueButtonText": "Continue",
+        "countryLabel": "Country"
     },
     "errors": {
         "errorOccurred": "An error occurred",
         "identifierRequired": "Identifier is required",
         "passwordRequired": "Password is required",
-        "captchaCompletionRequired": "Please complete the CAPTCHA"
+        "captchaCompletionRequired": "Please complete the CAPTCHA",
+        "countryRequired": "Select a country"
     }
 }

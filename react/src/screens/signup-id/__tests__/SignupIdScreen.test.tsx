@@ -1,13 +1,17 @@
 import {
   federatedSignup,
   signup,
+  useCountryCodes,
+  useErrors,
   useSignupIdentifiers,
   useTransaction,
+  useUntrustedData,
   useUsernameValidation,
 } from "@auth0/auth0-acul-react/signup-id";
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import { CommonTestData } from "@/test/fixtures/common-data";
+import { TypedIdentifierTestData } from "@/test/fixtures/typed-identifier-data";
 import { ScreenTestUtils } from "@/test/utils/screen-test-utils";
 
 import SignupIdScreen from "../index";
@@ -130,5 +134,190 @@ describe("SignupIdScreen", () => {
 
     // Verify username validation hook is called
     expect(useUsernameValidation).toHaveBeenCalled();
+  });
+});
+
+describe("SignupIdScreen typed phone identifier", () => {
+  const renderScreen = async () => {
+    await act(async () => {
+      render(<SignupIdScreen />);
+    });
+    await screen.findByRole("button", { name: /^continue$/i });
+  };
+
+  const givenContext = ({
+    withoutCountryCodes = false,
+    withoutRecommended = false,
+    submittedFormData = null,
+  }: {
+    withoutCountryCodes?: boolean;
+    withoutRecommended?: boolean;
+    submittedFormData?: Record<string, string> | null;
+  } = {}) => {
+    (useCountryCodes as jest.Mock).mockReturnValue(
+      withoutCountryCodes
+        ? TypedIdentifierTestData.noCountryCodes
+        : {
+            ...TypedIdentifierTestData.countryCodes,
+            recommended: withoutRecommended
+              ? null
+              : TypedIdentifierTestData.countryCodes.recommended,
+          }
+    );
+    (useUntrustedData as jest.Mock).mockReturnValue(
+      TypedIdentifierTestData.untrustedData(submittedFormData)
+    );
+    (useSignupIdentifiers as jest.Mock).mockReturnValue([
+      { type: "phone", required: true },
+      { type: "email", required: false },
+    ]);
+  };
+
+  const selectCountry = async (optionKey: string) => {
+    await act(async () => {
+      fireEvent.change(screen.getByRole("combobox", { name: "Country" }), {
+        target: { value: optionKey },
+      });
+    });
+  };
+
+  let consoleError: jest.SpyInstance;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    (useErrors as jest.Mock).mockReturnValue({
+      errors: { byField: jest.fn(() => []), byType: jest.fn(() => []) },
+      hasError: false,
+      dismiss: jest.fn(),
+      dismissAll: jest.fn(),
+    });
+    consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    expect(consoleError).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+
+  it("lists exactly the available countries and preselects the recommended one", async () => {
+    givenContext();
+    await renderScreen();
+
+    expect(
+      screen.getAllByRole("option").map((option) => option.textContent)
+    ).toEqual([
+      "Select Country",
+      "France (+33)",
+      "Dominican Republic (+1809)",
+      "Dominican Republic (+1829)",
+      "United States (+1)",
+    ]);
+    expect(
+      screen.getByRole("combobox", { name: "Country" })
+    ).toHaveDisplayValue("United States (+1)");
+    expect(
+      screen.queryByRole("button", { name: /select country/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it("submits the national number with the selected ISO code", async () => {
+    givenContext();
+    await renderScreen();
+
+    await selectCountry("FR|+33");
+    await ScreenTestUtils.fillInput("Phone Number*", "06 12 34 56 78");
+    await ScreenTestUtils.clickButton(/^continue$/i);
+
+    expect(signup).toHaveBeenCalledWith({
+      phone: "0612345678",
+      phoneCountryCode: "FR",
+    });
+  });
+
+  it("asks for a country when no recommended country is preselected", async () => {
+    givenContext({ withoutRecommended: true });
+    await renderScreen();
+
+    expect(screen.getByRole("combobox", { name: "Country" })).toHaveValue("");
+    await ScreenTestUtils.fillInput("Phone Number*", "0612345678");
+    await ScreenTestUtils.clickButton(/^continue$/i);
+
+    expect(signup).not.toHaveBeenCalled();
+    expect(screen.getByText("Select a country")).toBeInTheDocument();
+  });
+
+  it("keeps the previous country picker and phone payload without countryCodes in context", async () => {
+    givenContext({ withoutCountryCodes: true });
+    await renderScreen();
+
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /select country/i })
+    ).toBeInTheDocument();
+
+    await ScreenTestUtils.fillInput("Phone Number*", "+33612345678");
+    await ScreenTestUtils.clickButton(/^continue$/i);
+
+    expect(signup).toHaveBeenCalledWith({ phone: "+33612345678" });
+  });
+
+  it("shows a disallowed country error next to the phone field and keeps the entered values", async () => {
+    const message =
+      "The country code associated with this phone number is not supported for this application.";
+    givenContext({
+      submittedFormData: { phone_number: "+33612345678" },
+    });
+    (useErrors as jest.Mock).mockReturnValue({
+      errors: {
+        byField: jest.fn((field: string) =>
+          field === "phone" ? [{ id: "phone-error", message, field }] : []
+        ),
+        byType: jest.fn(() => []),
+      },
+      hasError: true,
+      dismiss: jest.fn(),
+      dismissAll: jest.fn(),
+    });
+    await renderScreen();
+
+    expect(
+      screen.getByRole("group", { name: "Phone Number" })
+    ).toHaveTextContent(message);
+    expect(screen.getByRole("textbox", { name: "Phone Number*" })).toHaveValue(
+      "612345678"
+    );
+    expect(
+      screen.getByRole("combobox", { name: "Country" })
+    ).toHaveDisplayValue("France (+33)");
+  });
+
+  it("keeps the full number and leaves the country unset when its dial code is not listed", async () => {
+    const message =
+      "The country code associated with this phone number is not supported for this application.";
+    givenContext({
+      submittedFormData: { phone_number: "+81312345678" },
+    });
+    (useErrors as jest.Mock).mockReturnValue({
+      errors: {
+        byField: jest.fn((field: string) =>
+          field === "phone" ? [{ id: "phone-error", message, field }] : []
+        ),
+        byType: jest.fn(() => []),
+      },
+      hasError: true,
+      dismiss: jest.fn(),
+      dismissAll: jest.fn(),
+    });
+    await renderScreen();
+
+    expect(
+      screen.getByRole("group", { name: "Phone Number" })
+    ).toHaveTextContent(message);
+    expect(screen.getByRole("textbox", { name: "Phone Number*" })).toHaveValue(
+      "+81312345678"
+    );
+    expect(
+      screen.getByRole("combobox", { name: "Country" })
+    ).toHaveDisplayValue("Select Country");
   });
 });

@@ -4,7 +4,6 @@ import { useErrors, useLoginIdentifiers } from "@auth0/auth0-acul-react/login";
 import {
   type ErrorItem,
   type IdentifierType,
-  type LoginPayloadOptions,
 } from "@auth0/auth0-acul-react/types";
 
 import Captcha from "@/components/Captcha/index";
@@ -16,16 +15,48 @@ import ULThemeCountryCodePicker from "@/components/ULThemeCountryCodePicker";
 import { ULThemeAlert, ULThemeAlertTitle } from "@/components/ULThemeError";
 import ULThemeLink from "@/components/ULThemeLink";
 import { ULThemePasswordField } from "@/components/ULThemePasswordField";
+import { ULThemePhoneIdentifierField } from "@/components/ULThemePhoneIdentifierField";
 import { useCaptcha } from "@/hooks/useCaptcha";
 import {
   isPhoneNumberSupported,
   transformAuth0CountryCode,
 } from "@/utils/helpers/countryUtils";
-import { getIdentifierDetails } from "@/utils/helpers/identifierUtils";
+import {
+  getIdentifierDetails,
+  getIndividualIdentifierDetails,
+} from "@/utils/helpers/identifierUtils";
+import {
+  getCountryCodeFromKey,
+  getCountryOptions,
+  getSubmittedValue,
+  restoreSubmittedPhone,
+} from "@/utils/helpers/typedIdentifierUtils";
 
 import { useLoginManager } from "../hooks/useLoginManager";
 
-function LoginForm() {
+// Autocomplete token per typed identifier input
+const TYPED_AUTOCOMPLETE: Record<IdentifierType, string> = {
+  email: "email",
+  phone: "tel",
+  username: "username",
+};
+
+interface LoginFormValues {
+  username: string;
+  phone: string;
+  phoneCountry: string;
+  password: string;
+  captcha: string;
+}
+
+interface LoginFormProps {
+  /**
+   * The identifier input to render in `separate` login display; omit for `unified`.
+   */
+  activeIdentifierType?: IdentifierType;
+}
+
+function LoginForm({ activeIdentifierType }: LoginFormProps) {
   const {
     texts,
     locales,
@@ -36,19 +67,50 @@ function LoginForm() {
     isCaptchaAvailable,
     handleLogin,
     handlePickCountryCode,
+    countryCodes,
+    submittedFormData,
   } = useLoginManager();
 
   const activeIdentifiers = useLoginIdentifiers();
 
-  // Use helper to determine placeholder based on active identifiers
-  const identifierDetails = getIdentifierDetails(
-    (activeIdentifiers || undefined) as IdentifierType[] | undefined,
-    texts
-  );
+  // Countries for the composite phone input; null when the context has none
+  // (older server or feature off), which keeps the previous country picker.
+  const countryOptions = getCountryOptions(countryCodes);
 
-  const form = useForm<LoginPayloadOptions>({
+  // Which input to render:
+  // - separate display: the active type (email, username, or phone)
+  // - unified display, phone only connection, countries in context: the composite phone input
+  // - otherwise: one untyped input for every enabled identifier (previous behavior)
+  const isPhoneOnly = isPhoneNumberSupported(activeIdentifiers || []);
+  const inputType: IdentifierType | undefined =
+    activeIdentifierType ??
+    (isPhoneOnly && countryOptions ? "phone" : undefined);
+  const showCompositePhone = inputType === "phone" && !!countryOptions;
+
+  // Label, input type, and autocomplete for the identifier input
+  const identifierDetails = inputType
+    ? {
+        ...getIndividualIdentifierDetails(inputType, true, texts),
+        autoComplete: TYPED_AUTOCOMPLETE[inputType],
+      }
+    : getIdentifierDetails(
+        (activeIdentifiers || undefined) as IdentifierType[] | undefined,
+        texts
+      );
+
+  // After a server rejection the page re-renders; restore what was entered.
+  // The server echoes the identifier as `username`, a phone in international format.
+  const submittedIdentifier = getSubmittedValue(submittedFormData, "username");
+  const restoredPhone = restoreSubmittedPhone(
+    countryOptions,
+    showCompositePhone ? submittedIdentifier : undefined,
+    countryCodes?.recommended
+  );
+  const form = useForm<LoginFormValues>({
     defaultValues: {
-      username: "",
+      username: submittedIdentifier ?? "",
+      phone: restoredPhone.phone,
+      phoneCountry: restoredPhone.countryKey,
       password: "",
       captcha: "",
     },
@@ -80,6 +142,10 @@ function LoginForm() {
 
   // Get field-specific SDK errors
   const usernameSDKError = errors.byField("username")[0]?.message;
+  // The server reports phone errors, such as a country the application does not allow, on `phone`
+  const phoneSDKError = errors.byField("phone")[0]?.message ?? usernameSDKError;
+  const identifierSDKError =
+    inputType === "phone" ? phoneSDKError : usernameSDKError;
   const passwordSDKError = errors.byField("password")[0]?.message;
   const captchaSDKError = errors.byField("captcha")[0]?.message;
 
@@ -88,12 +154,24 @@ function LoginForm() {
     .byType("auth0")
     .filter((err) => !err.field);
 
-  const shouldShowCountryPicker = isPhoneNumberSupported(
-    activeIdentifiers || []
-  );
-  const onSubmit = async (data: LoginPayloadOptions) => {
+  // Previous round trip country picker, kept when the context has no country list
+  const shouldShowCountryPicker =
+    !countryOptions && (isPhoneOnly || activeIdentifierType === "phone");
+
+  const onSubmit = async (data: LoginFormValues) => {
     await handleLogin({
-      username: data.username,
+      ...(showCompositePhone
+        ? {
+            value: data.phone,
+            identifierType: "phone",
+            phoneCountryCode: getCountryCodeFromKey(data.phoneCountry),
+          }
+        : {
+            value: data.username,
+            // A phone typed without a selected country goes untyped
+            identifierType:
+              inputType === "phone" ? undefined : activeIdentifierType,
+          }),
       password: data.password,
       captcha: isCaptchaAvailable && captchaValue ? captchaValue : undefined,
     });
@@ -134,30 +212,46 @@ function LoginForm() {
           </div>
         )}
 
-        {/* Username Identifier input field */}
-        <FormField
-          control={form.control}
-          name="username"
-          rules={{
-            required: locales?.errors?.identifierRequired,
-          }}
-          render={({ field, fieldState }) => (
-            <FormItem>
-              <ULThemeFloatingLabelField
-                {...field}
-                label={identifierDetails.label}
-                type={identifierDetails.type}
-                autoComplete={identifierDetails.autoComplete}
-                autoFocus
-                error={!!fieldState.error || !!usernameSDKError}
-              />
-              <ULThemeFormMessage
-                sdkError={usernameSDKError}
-                hasFormError={!!fieldState.error}
-              />
-            </FormItem>
-          )}
-        />
+        {showCompositePhone && countryOptions ? (
+          <ULThemePhoneIdentifierField
+            countryFieldName="phoneCountry"
+            phoneFieldName="phone"
+            countryOptions={countryOptions}
+            countryLabel={locales?.loginForm?.countryLabel}
+            countryPlaceholder={locales?.loginForm?.selectCountryPlaceholder}
+            countryRequiredMessage={locales?.errors?.countryRequired}
+            phoneLabel={identifierDetails.label}
+            requiredMessage={locales?.errors?.identifierRequired}
+            sdkError={phoneSDKError}
+            autoFocus
+          />
+        ) : (
+          /* Identifier input field: the active type in separate display, any identifier in unified */
+          <FormField
+            key={inputType ?? "unified"}
+            control={form.control}
+            name="username"
+            rules={{
+              required: locales?.errors?.identifierRequired,
+            }}
+            render={({ field, fieldState }) => (
+              <FormItem>
+                <ULThemeFloatingLabelField
+                  {...field}
+                  label={identifierDetails.label}
+                  type={identifierDetails.type}
+                  autoComplete={identifierDetails.autoComplete}
+                  autoFocus
+                  error={!!fieldState.error || !!identifierSDKError}
+                />
+                <ULThemeFormMessage
+                  sdkError={identifierSDKError}
+                  hasFormError={!!fieldState.error}
+                />
+              </FormItem>
+            )}
+          />
+        )}
 
         {/* Password input field */}
         <FormField

@@ -4,12 +4,15 @@
  * and isolated testing of our components.
  */
 import type {
+  CountryCodesMembers,
   ErrorItem,
+  IdentifierType,
   ScreenMembersOnLoginId,
   TransactionMembers,
 } from "@auth0/auth0-acul-react/types";
 
 import { CommonTestData } from "@/test/fixtures/common-data";
+import { TypedIdentifierTestData } from "@/test/fixtures/typed-identifier-data";
 
 /**
  * Defines the "contract" for our mock. It combines the methods from the login-id instance
@@ -93,6 +96,7 @@ export const createMockLoginIdInstance = (): MockLoginIdInstance => ({
       "/u/login/password-reset-start/Username-Password-Authentication?state=mocked_state123",
     data: {},
     publicKey: null,
+    googleOneTapConfig: null,
   },
   transaction: {
     hasErrors: false,
@@ -142,9 +146,9 @@ export const useLoginId = jest.fn(() => ({
   pickCountryCode: mockLoginIdInstance.pickCountryCode,
 }));
 
-// Mock the useLoginIdentifiers hook - returns array of identifier objects
-export const useLoginIdentifiers = jest.fn(() => [
-  { type: "username" as const, required: true },
+// Mock the useLoginIdentifiers hook - returns the enabled identifier types, as the SDK does
+export const useLoginIdentifiers = jest.fn((): IdentifierType[] => [
+  "username",
 ]);
 
 const mockErrors: ErrorItem[] = [];
@@ -171,5 +175,14 @@ export const useTransaction = jest.fn(() => mockLoginIdInstance.transaction);
 // Export named functions for direct access in tests
 export const login = mockLoginIdInstance.login;
 export const federatedLogin = mockLoginIdInstance.federatedLogin;
+
+// Typed identifier context: country list, login display, and submitted values
+export const useCountryCodes = jest.fn(
+  (): CountryCodesMembers | undefined => undefined
+);
+export const useBranding = jest.fn(() => TypedIdentifierTestData.branding());
+export const useUntrustedData = jest.fn(() =>
+  TypedIdentifierTestData.untrustedData()
+);
 
 export default jest.fn().mockImplementation(() => createMockLoginIdInstance());

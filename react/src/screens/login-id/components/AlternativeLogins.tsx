@@ -1,3 +1,6 @@
+import type { IdentifierType } from "@auth0/auth0-acul-react/types";
+
+import { ULThemeIdentifierSwitch } from "@/components/ULThemeIdentifierSwitch";
 import ULThemeSocialProviderButton from "@/components/ULThemeSocialProviderButton";
 import { getIcon } from "@/utils/helpers/iconUtils";
 import type { SocialConnection } from "@/utils/helpers/socialUtils";
@@ -5,7 +8,16 @@ import { getSocialProviderDetails } from "@/utils/helpers/socialUtils";
 
 import { useLoginIdManager } from "../hooks/useLoginIdManager";
 
-const AlternativeLogins = () => {
+interface AlternativeLoginsProps {
+  /** Identifier types to switch to in `separate` login display */
+  switchableIdentifierTypes?: IdentifierType[];
+  onSwitchIdentifierType?: (identifierType: IdentifierType) => void;
+}
+
+const AlternativeLogins = ({
+  switchableIdentifierTypes = [],
+  onSwitchIdentifierType,
+}: AlternativeLoginsProps) => {
   const {
     texts,
     locales,
@@ -36,6 +48,27 @@ const AlternativeLogins = () => {
   return (
     <>
       <div className="space-y-3 mt-2">
+        {onSwitchIdentifierType && (
+          <ULThemeIdentifierSwitch
+            identifierTypes={switchableIdentifierTypes}
+            labels={{
+              email:
+                texts?.identifierButtonEmail ||
+                locales?.alternativeLogins?.identifierButtons?.email,
+              phone:
+                texts?.identifierButtonPhone ||
+                locales?.alternativeLogins?.identifierButtons?.phone,
+              username:
+                texts?.identifierButtonUsername ||
+                locales?.alternativeLogins?.identifierButtons?.username,
+            }}
+            groupLabel={
+              texts?.identifierSelectorLabel ||
+              locales?.alternativeLogins?.identifierSelectorLabel
+            }
+            onSelect={onSwitchIdentifierType}
+          />
+        )}
         {showPasskeyButton && (
           <ULThemeSocialProviderButton
             key="passkey"
